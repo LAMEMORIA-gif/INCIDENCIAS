@@ -339,14 +339,14 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 // Envío automático a la nube: cada incidencia pendiente se deposita sola cuando hay señal (el supervisor la recibe en su ERP)
 NUBE_ENVIO.programar(async function () {
   await cargar();
-  var pend = REGS.filter(function (r) { return !r.exportado; });
+  var pend = REGS.filter(function (r) { return !r.enNube && !(r.exportado && Date.now() - (r.tsExportado || 0) > 2592e5); });
   if (!pend.length) { NUBE_ENVIO.estado('Todo enviado a la nube'); return; }
   var n = 0, sf = 0;
   for (var i = 0; i < pend.length; i++) {
     var r = pend[i], o = aFormatoSistema(r), pl = { incidencias_agregadas: [o], ediciones: {} };
     if (JSON.stringify(pl).length > NUBE_ENVIO.MAX) { pl = { incidencias_agregadas: [NUBE_ENVIO.sinFotos(o)], ediciones: {} }; sf++; }
     NUBE_ENVIO.estado('Enviando ' + (i + 1) + ' de ' + pend.length);
-    await NUBE_ENVIO.enviar('incidencias', pl); r.exportado = true; r.tsExportado = Date.now(); await poner(r); n++;
+    await NUBE_ENVIO.enviar('incidencias', pl); r.enNube = true; r.exportado = true; r.tsExportado = Date.now(); await poner(r); n++;
   }
   await cargar(); dibujar(); NUBE_ENVIO.estado('Enviado a la nube (' + n + ')' + (sf ? ' · ' + sf + ' sin fotos por peso: use Exportar' : ''), sf);
 });
